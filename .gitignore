@@ -1,5 +1,7 @@
-data/raw/
-data/processed/
+data/raw/*/*.jpg
+data/raw/*/*.png
+data/raw/*/pano/
+data/raw/*/test/
 __pycache__/
 .ipynb_checkpoints/
 .venv/

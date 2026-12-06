@@ -1,0 +1,6 @@
+method,accuracy
+A_knn_sift,1.0
+B_mlp_hist,0.6527777777777778
+B_mlp_pca,0.4583333333333333
+B_svm_pca,0.4027777777777778
+B_svm_hist,0.3611111111111111

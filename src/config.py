@@ -20,7 +20,7 @@ LANDMARKS = [
 UNKNOWN = "unknown"         # label for photos outside the 7 (stretch goal)
 
 # Photo days. Photos from TEST_DATES go to the test split, all others to train.
-TEST_DATES = ["2026-11-30"]
+TEST_DATES = ["2026-12-05"]  # all photos from these dates are test; others are train
 UTC_OFFSET_HOURS = 2        # Cairo; Pixel file names (PXL_...) are in UTC
 SUNSET_FROM_HOUR = 16       # local time; photos from 16:00 on are labelled sunset
 

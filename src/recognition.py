@@ -1,4 +1,4 @@
-"""Landmark recognition: method A (Ouail) and method B (Ahmed).
+"""Landmark recognition: method A (ME) and method B (TEAMMATE).
 
 Every predict function returns a list of landmark names, so all methods
 can go through evaluate.evaluate() the same way.
@@ -15,7 +15,7 @@ from src.features import detect_sift
 from src.matching import count_good_matches
 
 
-# ---------- Method A: KNN on SIFT match counts.  Owner: Ouail ----------
+# ---------- Method A: KNN on SIFT match counts.  Owner: ME ----------
 
 def _strongest_sift(image):
     """SIFT keypoints and descriptors, keeping only the config.MAX_KEYPOINTS
@@ -101,7 +101,7 @@ def predict_all_by_matches(images, reference, k=None, reject_below=None):
     return labels, best
 
 
-# ---------- Method B: global features + classifier.  Owner: Ahmed ----------
+# ---------- Method B: global features + classifier.  Owner: TEAMMATE ----------
 
 def train_svm(X_train, y_train):
     """Returns a fitted sklearn SVC (scale features first).

@@ -3,15 +3,18 @@
 The only manual step: drag each photo into its landmark's folder,
     data/raw/<landmark>/          normal photos
     data/raw/<landmark>/pano/     panorama photos (optional)
+    data/raw/<landmark>/test/     test photos (optional, see below)
 Then, from the repo root:
     python -m src.organize
 
 What it does, per landmark folder:
 - reads when each photo was taken (EXIF first, then the PXL_ file name)
 - sorts new photos by that time and renames them
-  <landmark>_<YYYY-MM-DD>_<NNN>.jpg   (panorama: ..._pano001.jpg)
+  <landmark>_<YYYY-MM-DD>_<NNN>.jpg   (panorama: ..._pano001.jpg,
+                                       test folder: ..._test001.jpg)
 - writes one row per photo to data/labels.csv: date, split (test if the
-  date is in config.TEST_DATES, pano for panorama photos, else train)
+  date is in config.TEST_DATES or it came from a test/ folder, pano for
+  panorama photos, else train)
   and lighting from the hour (sunny / sunset)
 
 Safe to run after every shoot: renamed photos are kept, new ones get
@@ -28,7 +31,7 @@ from src import config
 
 EXTS = {".jpg", ".jpeg", ".png"}
 COLUMNS = ["filename", "landmark", "date", "split", "distance", "angle", "lighting"]
-RENAMED = re.compile(r"^(?P<landmark>.+)_(?P<date>\d{4}-\d{2}-\d{2})_(?P<idx>(pano)?\d{3})\.(jpg|png)$")
+RENAMED = re.compile(r"^(?P<landmark>.+)_(?P<date>\d{4}-\d{2}-\d{2})_(?P<idx>(pano|test)?\d{3})\.(jpg|png)$")
 PIXEL = re.compile(r"PXL_(\d{8})_(\d{6})")
 
 
@@ -56,10 +59,17 @@ def lighting(hour):
     return "sunny" if hour < config.SUNSET_FROM_HOUR else "sunset"
 
 
-def split_for(date, is_pano):
-    if is_pano:
+def split_for(date, kind):
+    """kind: "" (normal photo), "pano" or "test" (from the test/ folder)."""
+    if kind == "pano":
         return "pano"
-    return "test" if date in config.TEST_DATES else "train"
+    if kind == "test" or date in config.TEST_DATES:
+        return "test"
+    return "train"
+
+
+def _kind(idx):
+    return "pano" if idx.startswith("pano") else "test" if idx.startswith("test") else ""
 
 
 def _photos(folder):
@@ -68,28 +78,28 @@ def _photos(folder):
     return [p for p in folder.iterdir() if p.is_file() and p.suffix.lower() in EXTS]
 
 
-def _next_index(folder, pano):
-    used = [int(m["idx"].replace("pano", "")) for p in _photos(folder)
-            if (m := RENAMED.match(p.name)) and m["idx"].startswith("pano") == pano]
+def _next_index(folder, kind):
+    used = [int(m["idx"][len(kind):]) for p in _photos(folder)
+            if (m := RENAMED.match(p.name)) and _kind(m["idx"]) == kind]
     return max(used, default=0) + 1
 
 
-def _rename_new(landmark, src, dst_folder, pano):
+def _rename_new(landmark, src, dst_folder, kind):
     """Rename photos in src that are not renamed yet; return their rows."""
     new = [p for p in _photos(src) if not RENAMED.match(p.name)]
     rows = []
-    n = _next_index(dst_folder, pano)
+    n = _next_index(dst_folder, kind)
     for t, p in sorted((taken_at(p), p) for p in new):
         date = t.date().isoformat()
         ext = ".png" if p.suffix.lower() == ".png" else ".jpg"
-        idx = f"pano{n:03d}" if pano else f"{n:03d}"
+        idx = f"{kind}{n:03d}"
         name = f"{landmark}_{date}_{idx}{ext}"
         target = dst_folder / name
         if target.exists():
             raise FileExistsError(f"{target} already exists, not overwriting")
         p.rename(target)
         rows.append({"filename": name, "landmark": landmark, "date": date,
-                     "split": split_for(date, pano), "distance": "", "angle": "",
+                     "split": split_for(date, kind), "distance": "", "angle": "",
                      "lighting": lighting(t.hour)})
         n += 1
     return rows
@@ -112,8 +122,9 @@ def organize():
         if not folder.is_dir():
             print(f"[organize] missing folder: {folder}")
             continue
-        new_rows += _rename_new(landmark, folder, folder, pano=False)
-        new_rows += _rename_new(landmark, folder / "pano", folder, pano=True)
+        new_rows += _rename_new(landmark, folder, folder, kind="")
+        new_rows += _rename_new(landmark, folder / "pano", folder, kind="pano")
+        new_rows += _rename_new(landmark, folder / "test", folder, kind="test")
 
     # Every renamed photo on disk gets exactly one row; keep what was typed.
     labels = pd.concat([old, pd.DataFrame(new_rows, columns=COLUMNS)], ignore_index=True)
@@ -132,9 +143,9 @@ def organize():
         labels.loc[len(labels)] = {"filename": name, "landmark": m["landmark"], "date": m["date"],
                                    "split": "", "distance": "", "angle": "", "lighting": ""}
 
-    # Split always follows the date, so changing TEST_DATES re-splits.
-    is_pano = labels["filename"].str.contains("_pano")
-    labels["split"] = [split_for(d, p) for d, p in zip(labels["date"], is_pano)]
+    # Split follows the folder and the date, so changing TEST_DATES re-splits.
+    kinds = [_kind(RENAMED.match(f)["idx"]) for f in labels["filename"]]
+    labels["split"] = [split_for(d, k) for d, k in zip(labels["date"], kinds)]
     labels = labels.sort_values(["landmark", "filename"])[COLUMNS].reset_index(drop=True)
     labels.to_csv(config.LABELS_CSV, index=False)
 

@@ -1,4 +1,4 @@
-"""Loading, resizing and splitting the dataset.  Owner: Ouail"""
+"""Loading, resizing and splitting the dataset.  Owner: TEAMMATE"""
 import cv2
 import numpy as np
 import pandas as pd
