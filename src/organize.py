@@ -116,6 +116,12 @@ def organize():
     else:
         old = pd.DataFrame(columns=COLUMNS)
 
+    # A fresh clone has no original photos (they live on Drive, not in Git),
+    # only data/processed/. Keep labels.csv as it is instead of wiping it.
+    if not any(p.suffix.lower() in EXTS for p in config.RAW_DIR.rglob("*")) if config.RAW_DIR.is_dir() else True:
+        print(f"[organize] no photos in {config.RAW_DIR}, keeping labels.csv as it is")
+        return old
+
     new_rows = []
     for landmark in config.LANDMARKS:
         folder = config.RAW_DIR / landmark
