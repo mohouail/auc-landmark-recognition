@@ -53,10 +53,27 @@ notebooks/demo.ipynb        full pipeline and all results
 results/                  saved figures and tables
 ```
 
+## Report
+
+The project report is in [`report/AUC_Landmark_Recognition_Report.pdf`](report/AUC_Landmark_Recognition_Report.pdf).
+
 ## Dataset
 
-[fill: link to the zipped dataset]
+All 138 photos (resized to 1024 px) are in `data/processed/<landmark>/`, with one row per photo in
+`data/labels.csv`. Training photos were taken on 26 Nov 2026 (9 per landmark: 3 distances × 3 angles),
+test photos on 5 Dec 2026 (12 per landmark, none for the waterfall), plus 3 library photos for the panorama.
+Original photos: [Google Drive](https://drive.google.com/drive/folders/122UGMMoxk6nRVjIZe5bna2PSgClQle3L).
 
 ## Results
 
-[fill: accuracy table from results/accuracy.csv, plus one or two figures]
+Accuracy on the 72 test photos (taken on a different day from training):
+
+| Method | Accuracy |
+| --- | --- |
+| A: SIFT matches + KNN | 100% (72/72) |
+| B: MLP on color histogram | 65% (47/72) |
+| B: MLP on tiny image + PCA | 46% (33/72) |
+| B: SVM on tiny image + PCA | 40% (29/72) |
+| B: SVM on color histogram | 36% (26/72) |
+
+![Library panorama](results/panorama_library.png)
